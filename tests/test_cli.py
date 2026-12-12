@@ -88,12 +88,12 @@ def test_board_list_reads_one_board_per_line() -> None:
         "CDC-1-1", "CDC-2-2",
         "CDC-1-3", "SDC-3-4",
     ]
-    pair = parse_board_list("113 0 SDC 1 0\n113 0 SDC 2 0\n")
-    assert [entry.board_id for entry in pair] == ["SDC-1-0", "SDC-2-0"]
+    pair = parse_board_list("113 0 SDC 1\n113 0 SDC 2\n")
+    assert [entry.board_id for entry in pair] == ["SDC-1", "SDC-2"]
     assert [entry.group_id for entry in pair] == ["0", "1"]
     assert [entry.asic_index for entry in pair] == [0, 1]
     with pytest.raises(ValueError, match="line 3: DTL 0 is already listed"):
-        parse_board_list("113 0 SDC 1 0\n113 0 SDC 2 0\n113 0 SDC 3 0\n")
+        parse_board_list("113 0 SDC 1\n113 0 SDC 2\n113 0 SDC 3\n")
     with pytest.raises(ValueError, match="line 2: duplicate board id CDC-1-1"):
         parse_board_list("113 0 CDC 1 1\n115 4 CDC 1 1\n")
     shared = parse_board_list("113 0 CDC 1 0\n113 0 SDC 2 0\n")
@@ -145,12 +145,16 @@ def test_shipped_board_list_assigns_118_cdc_boards() -> None:
         "E15TC-1-0", "E15TC-1-1",
     ]
     sdc = [entry for entry in rows if entry.detector == "SDC"]
+    assert [entry.board_id for entry in sdc] == [f"SDC-{layer}" for layer in range(1, 9)]
     assert [(entry.dtl_channel, entry.layer, entry.asic_index) for entry in sdc] == [
         (0, 1, 0), (0, 2, 1), (1, 3, 0), (1, 4, 1),
         (2, 5, 0), (2, 6, 1), (3, 7, 0), (3, 8, 1),
     ]
-    bpc = [entry for entry in rows if entry.detector == "BPC" and entry.dtl_channel == 4]
-    assert [(entry.layer, entry.number, entry.asic_index) for entry in bpc] == [(1, 0, 0), (2, 0, 1)]
+    assert select_boards(rows, "SDC-8")[0].board_id == "SDC-8"
+    bpc = [entry for entry in rows if entry.detector == "BPC"]
+    assert [entry.board_id for entry in bpc] == [f"BPC-{layer}" for layer in range(1, 9)]
+    bpc_dtl4 = [entry for entry in bpc if entry.dtl_channel == 4]
+    assert [(entry.layer, entry.number, entry.asic_index) for entry in bpc_dtl4] == [(1, 0, 0), (2, 0, 1)]
 
 
 def test_select_boards_by_ip_detector_and_layer() -> None:

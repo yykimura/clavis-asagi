@@ -147,13 +147,17 @@ def _append_changes(board_id: str, changes: dict[str, list[tuple[int | None, Any
 
 
 def _detector_name(board_id: str) -> str | None:
-    """Registration names are {detector}-{layer}-{number}. The detector may contain hyphens."""
+    """Registration names are {detector}-{layer} or {detector}-{layer}-{number}."""
     parts = board_id.split("-")
     if parts and parts[-1] in {"a1", "a2"}:
         parts = parts[:-1]
-    if len(parts) < 3 or not (parts[-2].isdigit() and parts[-1].isdigit()):
+    if len(parts) >= 3 and parts[-2].isdigit() and parts[-1].isdigit():
+        detector_parts = parts[:-2]
+    elif len(parts) >= 2 and parts[-1].isdigit():
+        detector_parts = parts[:-1]
+    else:
         return None
-    detector = "-".join(parts[:-2])
+    detector = "-".join(detector_parts)
     if not detector or not detector[0].isalpha():
         return None
     if not all(part.isalnum() or part == "_" for part in detector.split("-")):

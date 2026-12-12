@@ -230,18 +230,23 @@ def test_analog_output_stays_on_one_channel_per_detector(client):
     cdc_b_client = type(client)()
     cdc_b = _make_board(cdc_b_client, "CDC-1-1", 1)
     sdc_client = type(client)()
-    sdc = _make_board(sdc_client, "SDC-1-0", 0)
+    sdc = _make_board(sdc_client, "SDC-1", 0)
+    sdc2_client = type(client)()
+    sdc2 = _make_board(sdc2_client, "SDC-2", 1)
     cdc_a.connect()
     cdc_b.connect()
     sdc.connect()
+    sdc2.connect()
     cdc_a.set_channel("1", {"analog_output": True})
     sdc.set_channel("2", {"analog_output": True})
     cdc_b.set_channel("4", {"analog_output": True})
+    sdc2.set_channel("3", {"analog_output": True})
     assert all(not channel["analog_output"] for channel in cdc_a.get_status().channel_options.values())
     cdc_b_channels = cdc_b.get_status().channel_options
     assert cdc_b_channels["4"]["analog_output"] is True
     assert sum(channel["analog_output"] for channel in cdc_b_channels.values()) == 1
-    assert sdc.get_status().channel_options["2"]["analog_output"] is True
+    assert all(not channel["analog_output"] for channel in sdc.get_status().channel_options.values())
+    assert sdc2.get_status().channel_options["3"]["analog_output"] is True
 
 
 def test_partial_channel_edit_keeps_other_defaults(board):

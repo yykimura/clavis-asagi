@@ -75,11 +75,22 @@ class BoardEntry:
         return str(self.asic_index)
 
 
+def _registration_name(detector: str, layer: int, number: int, *, sole: bool) -> str:
+    """One AGASA on a layer is DETECTOR-LAYER. Several AGASAs keep the number, including 0."""
+    if sole and number == 0:
+        return f"{detector}-{layer}"
+    return f"{detector}-{layer}-{number}"
+
+
 def parse_board_fields(fields: list[str]) -> BoardEntry:
-    """One row is IP, DTL, detector, layer, and id. The list assigns 0x00 or 0x20 from row order."""
-    if len(fields) != 5:
-        raise ValueError("expected IP DTL DETECTOR LAYER ID")
-    ip_raw, dtl_raw, detector, layer_raw, number_raw = fields
+    """One row is IP, DTL, detector, and layer. ID is present when the layer has several AGASAs."""
+    if len(fields) == 4:
+        ip_raw, dtl_raw, detector, layer_raw = fields
+        number_raw = "0"
+    elif len(fields) == 5:
+        ip_raw, dtl_raw, detector, layer_raw, number_raw = fields
+    else:
+        raise ValueError("expected IP DTL DETECTOR LAYER, or IP DTL DETECTOR LAYER ID")
     host = _host(ip_raw)
     dtl_channel = _nonnegative(dtl_raw, "DTL channel")
     if not 0 <= dtl_channel < DTL_PER_HUL:
@@ -91,7 +102,7 @@ def parse_board_fields(fields: list[str]) -> BoardEntry:
         )
     layer = _nonnegative(layer_raw, "Layer")
     number = _nonnegative(number_raw, "ID")
-    board_id = f"{detector}-{layer}-{number}"
+    board_id = _registration_name(detector, layer, number, sole=len(fields) == 4)
     return BoardEntry(ip_raw, host, dtl_channel, detector, layer, number, board_id)
 
 
@@ -269,8 +280,7 @@ def classify_set(items: list[str]) -> tuple[str, str | None, list[str]]:
 
 def parse_board_list(text: str) -> list[BoardEntry]:
     """Read one AGASA per line. The second copy of an IP and DTL sends 0x20."""
-    parsed: list[BoardEntry] = []
-    seen_ids: set[str] = set()
+    parsed: list[tuple[int, BoardEntry]] = []
     seen_dtl: dict[tuple[str, int], int] = {}
     for line_no, raw in enumerate(text.splitlines(), start=1):
         line = raw.split("#", 1)[0].strip()
@@ -280,20 +290,32 @@ def parse_board_list(text: str) -> list[BoardEntry]:
             entry = parse_board_fields(line.split())
         except ValueError as exc:
             raise ValueError(f"line {line_no}: {exc}") from exc
-        if entry.board_id in seen_ids:
-            raise ValueError(f"line {line_no}: duplicate board id {entry.board_id}")
         dtl_key = (entry.host, entry.dtl_channel)
         index = seen_dtl.get(dtl_key, 0)
         if index >= 2:
             raise ValueError(f"line {line_no}: DTL {entry.dtl_channel} is already listed on {entry.host}")
-        seen_ids.add(entry.board_id)
         seen_dtl[dtl_key] = index + 1
-        parsed.append(replace(entry, asic_index=index))
-    if not parsed:
+        parsed.append((line_no, replace(entry, asic_index=index)))
+    counts: dict[tuple[str, int], int] = {}
+    for _line_no, entry in parsed:
+        key = (entry.detector, entry.layer)
+        counts[key] = counts.get(key, 0) + 1
+    seen_ids: set[str] = set()
+    named: list[BoardEntry] = []
+    for line_no, entry in parsed:
+        board_id = _registration_name(
+            entry.detector, entry.layer, entry.number,
+            sole=counts[(entry.detector, entry.layer)] == 1,
+        )
+        if board_id in seen_ids:
+            raise ValueError(f"line {line_no}: duplicate board id {board_id}")
+        seen_ids.add(board_id)
+        named.append(replace(entry, board_id=board_id))
+    if not named:
         raise ValueError("board list is empty")
     return [
         replace(entry, agasa_count=seen_dtl[(entry.host, entry.dtl_channel)])
-        for entry in parsed
+        for entry in named
     ]
 
 
@@ -357,7 +379,7 @@ def replace_main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or len(args) > 2:
         print("usage: script/set.sh replace SELECTOR", file=sys.stderr)
-        print("example: script/set.sh replace SDC-8-0", file=sys.stderr)
+        print("example: script/set.sh replace SDC-8", file=sys.stderr)
         return 2
     try:
         rows = _boards_for_register(args)

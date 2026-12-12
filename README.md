@@ -1,6 +1,6 @@
 # clavis-asagi
 
-ASAGI slow control plugin for Clavis. Verifies firmware, programs one AGASA v3 ASIC (16 input channels) on one HUL DTL, and controls the test pulse through RBCP. Use Clavis's shared CLI and daemon to control the board.
+ASAGI slow control plugin for Clavis. Verifies firmware, programs one or two AGASA v3 ASICs on one HUL DTL, and controls the test pulse through RBCP. Each ASIC is one registration with 16 input channels. Two ASICs on the same DTL are group 0 (`0x00`) and group 1 (`0x20`). Use Clavis's shared CLI and daemon to control the board.
 
 The package follows [clavis-samidare](https://github.com/claus-92/clavis-samidare):
 
@@ -87,7 +87,7 @@ A selector is `all`, an IP octet or a full address, a detector name, `DETECTOR-L
 
 ### list
 
-The inventory is `board_lists.txt`. One line is one AGASA. Columns are `IP  DTL  DETECTOR  LAYER  ID`. A `#` comment and a blank line are skipped. The registration name is `{detector}-{layer}-{number}`. On the same IP and DTL, the first line is group 0 (`0x00`) and the second line is group 1 (`0x20`).
+The inventory is `board_lists.txt`. One line is one AGASA. A `#` comment and a blank line are skipped. Columns are `IP  DTL  DETECTOR  LAYER`. Add `ID` when that layer has more than one AGASA. A layer with one AGASA is registered as `{detector}-{layer}`, so SDC and BPC have names such as `SDC-8`. A layer with several AGASAs keeps the number, as in `CDC-1-0` and `E15TC-1-1`. On the same IP and DTL, the first line is group 0 (`0x00`) and the second line is group 1 (`0x20`).
 
 Registrations held by the daemon are listed with the commands below. In the TUI, `r` reloads them.
 
@@ -110,7 +110,7 @@ script/set.sh register CDC-1-0
 A board whose transfer fails three times can be recreated while the daemon stays up. The recreated board returns to that detector's initial values.
 
 ```bash
-script/set.sh replace SDC-8-0
+script/set.sh replace SDC-8
 ```
 
 ### default
@@ -129,7 +129,7 @@ thr=-0.015
 aout=0
 ```
 
-Resistance steps are 1..8. Capacitance steps are 1..16. `thr` is -1.8..1.8 V. `aout` of `0` turns every channel off. `1`..`16` turns on that channel only.
+Resistance steps are 1..8. Capacitance steps are 1..16. `thr` is -1.8..1.8 V. A threshold that is not an exact 0.0035 V step from -1.8 V is converted to the nearest exact value and then sent. `aout` of `0` turns every channel off. `1`..`16` turns on that channel only.
 
 ### init
 
@@ -142,7 +142,7 @@ script/set.sh init CDC-1
 
 ### set
 
-`set` sends values to connected boards in inventory order. It stops at the first board that fails. Short names are `csa-r`, `csa-c`, `pzc-r`, `pzc-c`, `shp-r`, `shp-c`, and `thr`. A threshold is stored as the nearest 0.0035 V step from -1.8 V before it is sent. `-0.014` is stored as `-0.015`.
+`set` sends values to connected boards in inventory order. It stops at the first board that fails. Short names are `csa-r`, `csa-c`, `pzc-r`, `pzc-c`, `shp-r`, `shp-c`, and `thr`. Exact thresholds are 0.0035 V steps from -1.8 V. Any other value inside -1.8..1.8 V is converted to the nearest exact step and then sent. `-0.015` is already exact. `-0.014` is sent as `-0.015`.
 
 ```bash
 script/set.sh set all thr=-0.015
