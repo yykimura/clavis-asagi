@@ -488,12 +488,12 @@ def _progress_text(done: int, total: int, entry: BoardEntry, step: str) -> str:
 
 
 def init_main(argv: list[str] | None = None) -> int:
-    """Write the same initial values to one ASAGI, or to every ASAGI on one IP."""
+    """Write each selected board back to its detector section in asagi-defaults.txt."""
     args = list(sys.argv[1:] if argv is None else argv)
-    if len(args) != 9:
+    if len(args) != 1:
         _print_init_usage()
         return 2
-    return _init_listed(args[0], args[1:])
+    return _init_listed(args[0])
 
 
 def pulse_main(argv: list[str] | None = None) -> int:
@@ -652,10 +652,14 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _init_listed(selector: str, value_args: list[str]) -> int:
+def initial_rows(selector: str) -> list[tuple[BoardEntry, InitialValues]]:
+    """Pair each selected board with the defaults of its detector."""
+    return defaults_for(_resolve(selector), load_defaults())
+
+
+def _init_listed(selector: str) -> int:
     try:
-        values = parse_initial(value_args)
-        selected = _resolve(selector)
+        selected = initial_rows(selector)
     except OSError as exc:
         print(f"Cannot read {BOARD_LIST}: {exc}", file=sys.stderr)
         return 1
@@ -665,8 +669,8 @@ def _init_listed(selector: str, value_args: list[str]) -> int:
     with _client() as client:
         if client is None:
             return 1
-        for entry in selected:
-            if not _call(lambda board_id=entry.board_id, group_id=entry.group_id: apply_initial(client, board_id, values, group_id)):
+        for entry, values in selected:
+            if not _call(lambda board_id=entry.board_id, group_id=entry.group_id, values=values: apply_initial(client, board_id, values, group_id)):
                 return 1
             _print_initial(entry.board_id, values)
     print(f"Set {len(selected)} boards in {selector}")
@@ -747,13 +751,11 @@ def _read_board_list() -> list[BoardEntry]:
 
 
 def _print_init_usage() -> None:
-    print(
-        "usage: script/set.sh init SELECTOR CSA_R CSA_C PZC_R PZC_C SHP_R SHP_C THRESHOLD AOUT_CHANNEL",
-        file=sys.stderr,
-    )
+    print("usage: script/set.sh init SELECTOR", file=sys.stderr)
     print("SELECTOR is all, an IP, a detector, DETECTOR-LAYER, or a board id", file=sys.stderr)
-    print("example: script/set.sh init CDC 2 2 4 4 2 8 -0.015 1", file=sys.stderr)
-    print("example: script/set.sh init CDC-1-0 2 2 4 4 2 8 -0.015 1", file=sys.stderr)
+    print("Writes asagi-defaults.txt for each selected board's detector.", file=sys.stderr)
+    print("example: script/set.sh init CDC", file=sys.stderr)
+    print("example: script/set.sh init CDC-1", file=sys.stderr)
 
 
 def _print_set_usage() -> None:

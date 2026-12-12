@@ -98,10 +98,13 @@ aout=0
 
 抵抗の段は 1..8、容量の段は 1..16 です。`thr` は -1.8..1.8 V です。`aout` が `0` のときは全チャネルオフ、`1`..`16` はそのチャネルだけオンです。
 
-あとから8個の数で同じ項目を書くコマンドは `init` です。順は CSA の抵抗と容量、PZC の抵抗と容量、SHP の抵抗と容量、閾値、アナログ出力のチャネルです。
+### init
+
+登録済みのボードを、`asagi-defaults.txt` のその検出器の欄へ戻します。数を変えるときは `set` を使います。
 
 ```bash
-script/set.sh init CDC 2 2 4 4 2 8 -0.015 1
+script/set.sh init CDC
+script/set.sh init CDC-1
 ```
 
 ### set

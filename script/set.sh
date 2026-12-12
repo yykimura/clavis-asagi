@@ -3,7 +3,7 @@
 #
 #   script/set.sh register SELECTOR
 #   script/set.sh replace SELECTOR
-#   script/set.sh init SELECTOR CSA_R CSA_C PZC_R PZC_C SHP_R SHP_C THRESHOLD AOUT
+#   script/set.sh init SELECTOR
 #   script/set.sh set SELECTOR [CHANNEL] KEY=VALUE ...
 #   script/set.sh pulse SELECTOR
 # Analog output is script/aout.sh BOARD CHANNEL.

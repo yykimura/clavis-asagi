@@ -4,6 +4,7 @@ from clavis_asagi.cli import (
     BOARD_LIST,
     classify_set,
     init_main,
+    initial_rows,
     main,
     parse_assignments,
     parse_board_fields,
@@ -197,8 +198,9 @@ def test_set_command_accepts_a_channel_or_board_settings() -> None:
 
 
 def test_group_commands_reject_a_missing_value_list() -> None:
-    assert init_main(["199", "2", "2", "4", "4", "2", "8", "-0.015", "1"]) == 2
-    assert init_main(["nope", "2", "2", "4", "4", "2", "8", "-0.015", "1"]) == 2
+    assert init_main(["199"]) == 2
+    assert init_main(["nope"]) == 2
+    assert init_main(["CDC", "2", "2", "4", "4", "2", "8", "-0.015", "1"]) == 2
     assert main(["199", "0", "threshold=-0.015"]) == 2
     assert pulse_main([]) == 2
 
@@ -228,7 +230,10 @@ def test_initial_values_use_channel_1_for_analog_output() -> None:
         parse_defaults("csa_r=2\n")
     with pytest.raises(ValueError, match="E15-TC default parameters missing"):
         parse_defaults("[E15-TC]\ncsa_r=2\n")
-    assert init_main(["1", "2"]) == 2
+    assert init_main([]) == 2
+    paired = initial_rows("CDC-1")
+    assert paired
+    assert {values for _entry, values in paired} == {load_defaults()["CDC"]}
 
 
 def test_pulse_targets_keep_every_selected_dtl_on_one_hul() -> None:
