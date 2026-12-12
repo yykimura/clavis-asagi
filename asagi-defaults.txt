@@ -35,10 +35,10 @@ aout=0
 
 [BPC]
 csa-r=2
-csa-c=2
-pzc-r=4
-pzc-c=4
-shp-r=2
+csa-c=1
+pzc-r=2
+pzc-c=8
+shp-r=4
 shp-c=8
 thr=-0.015
 aout=0
