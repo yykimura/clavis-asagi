@@ -169,7 +169,7 @@ script/aout.sh off
 1. `register` writes that detector's initial values to every channel.
 2. `tp_en=on` selects the channels that accept the pulse. Those channels become CSA 8/2, PZC 8/8, SHP 8/8, and threshold -0.099 V. The previous values are remembered.
 3. Turn on the channel to watch with `script/aout.sh`.
-4. `tp_gen=on` generates the pulse. The default is a 1 ms period and 10000 pulses. `set` returns after the burst starts, so `tp_gen=off` from the same terminal stops it. Use `script/set.sh pulse` when stopping with Ctrl+C.
+4. `tp_gen=on` generates the pulse. The default is a 1 ms period and 10000 pulses. `set` returns after the burst starts, and `tp_gen=off` from the same terminal stops it.
 5. `tp_en=off` restores the RC values and the threshold from before the channels were turned on.
 
 ```bash
@@ -178,7 +178,6 @@ script/set.sh set all tp_en=on
 script/aout.sh CDC-1-0 3
 script/set.sh set CDC-1-0 testpulse_period_ms=100 testpulse_count=10
 script/set.sh set CDC-1 tp_gen=on
-script/set.sh pulse CDC-1
 script/set.sh set CDC-1 tp_gen=off
 script/set.sh set all tp_en=off
 ```

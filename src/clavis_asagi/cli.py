@@ -7,9 +7,7 @@ import math
 import os
 import re
 import shutil
-import signal
 import sys
-import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -518,95 +516,6 @@ def init_main(argv: list[str] | None = None) -> int:
     return _init_listed(args[0])
 
 
-def pulse_main(argv: list[str] | None = None) -> int:
-    """Generate the test pulse. Ctrl+C asks the daemon to stop the burst."""
-    args = list(sys.argv[1:] if argv is None else argv)
-    if len(args) != 1:
-        print("usage: script/set.sh pulse SELECTOR", file=sys.stderr)
-        print("example: script/set.sh pulse CDC-1", file=sys.stderr)
-        print("example: script/set.sh pulse SDC", file=sys.stderr)
-        return 2
-    try:
-        targets = _pulse_targets(_resolve(args[0]))
-    except OSError as exc:
-        print(f"Cannot read {BOARD_LIST}: {exc}", file=sys.stderr)
-        return 1
-    except ValueError as exc:
-        print(f"Invalid value: {exc}", file=sys.stderr)
-        return 2
-    started: list[str] = []
-    for entry, dtls in targets:
-        print(f"Test pulse on {entry.board_id} DTL {_format_dtls(dtls)}. Ctrl+C stops it.")
-        if not _set_mask(entry.board_id, 1, timeout=30, dtls=dtls):
-            for board_id in started:
-                _set_mask(board_id, 0, timeout=30)
-            return 1
-        started.append(entry.board_id)
-    stop = threading.Event()
-
-    def request_stop(signum, _frame) -> None:
-        print("Stopping test pulse", file=sys.stderr)
-        stop.set()
-
-    signal.signal(signal.SIGINT, request_stop)
-    signal.signal(signal.SIGTERM, request_stop)
-    while not stop.is_set():
-        running = False
-        for board_id in started:
-            status = _board_status(board_id)
-            if status is None:
-                return 1
-            if status.get("global_options", {}).get("testpulse_running"):
-                running = True
-        if not running:
-            print("Test pulse finished")
-            return 0
-        stop.wait(0.2)
-    failed = False
-    for board_id in started:
-        if not _set_mask(board_id, 0, timeout=30):
-            failed = True
-    print("Test pulse stopped")
-    return 1 if failed else 130
-
-
-def _board_status(board_id: str) -> dict | None:
-    uds = os.environ.get("CLAVIS_UDS", DEFAULT_UDS)
-    try:
-        client = ClavisClient(uds=uds, timeout=30)
-    except OSError as exc:
-        print(f"Cannot reach clavisd at {uds}: {exc}", file=sys.stderr)
-        return None
-    try:
-        status = {}
-
-        def read() -> None:
-            nonlocal status
-            status = client.request("GET", f"/api/boards/{board_id}/status")
-
-        if not _call(read):
-            return None
-        return status
-    finally:
-        client.close()
-
-
-def _set_mask(board_id: str, value: int, timeout: float | None, dtls: str | None = None) -> bool:
-    uds = os.environ.get("CLAVIS_UDS", DEFAULT_UDS)
-    try:
-        client = ClavisClient(uds=uds, timeout=timeout)
-    except OSError as exc:
-        print(f"Cannot reach clavisd at {uds}: {exc}", file=sys.stderr)
-        return False
-    options: dict[str, Any] = {"tp_gen": value}
-    if value == 1 and dtls is not None:
-        options["testpulse_dtls"] = dtls
-    try:
-        return _call(lambda: client.set_global(board_id, options))
-    finally:
-        client.close()
-
-
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) < 2:
@@ -927,7 +836,7 @@ def module_main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     commands = {
         "register": register_main, "replace": replace_main, "init": init_main,
-        "set": main, "pulse": pulse_main, "aout": aout_main,
+        "set": main, "aout": aout_main,
     }
     if not args or args[0] not in commands:
         names = " ".join(commands)

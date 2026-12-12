@@ -18,7 +18,6 @@ from clavis_asagi.cli import (
     replace_main,
     _boards_for_register,
     aout_main,
-    pulse_main,
     select_boards,
     _format_dtls,
     _pulse_targets,
@@ -206,7 +205,6 @@ def test_group_commands_reject_a_missing_value_list() -> None:
     assert init_main(["nope"]) == 2
     assert init_main(["CDC", "2", "2", "4", "4", "2", "8", "-0.015", "1"]) == 2
     assert main(["199", "0", "threshold=-0.015"]) == 2
-    assert pulse_main([]) == 2
 
 
 def test_initial_values_use_channel_1_for_analog_output() -> None:

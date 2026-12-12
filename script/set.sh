@@ -5,7 +5,6 @@
 #   script/set.sh replace SELECTOR
 #   script/set.sh init SELECTOR
 #   script/set.sh set SELECTOR [CHANNEL] KEY=VALUE ...
-#   script/set.sh pulse SELECTOR
 # Analog output is script/aout.sh BOARD CHANNEL.
 # Typed commands go to script/set.log. Remembered value changes go to log/<name>.log.
 #
@@ -16,7 +15,7 @@
 #   script/set.sh set CDC-1 thr=-0.015
 #   script/aout.sh E15TC-1-1 3
 #   script/set.sh set CDC-1-0 testpulse_period_ms=100 testpulse_count=10
-#   script/set.sh pulse 200
+#   script/set.sh set CDC-1 tp_gen=on
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 printf '%s  %s\n' "$(date '+%Y/%m/%d %H:%M:%S')" "$0 $*" >>"${root}/script/set.log"
