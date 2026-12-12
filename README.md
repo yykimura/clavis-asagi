@@ -1,25 +1,25 @@
 # clavis-asagi
 
-Clavis の ASAGI プラグインです。HUL の DTL 1本の上の AGASA v3 を、1個の Clavis 基板として登録します。チャンネルは 1..16 です。
+Clavis plugin for ASAGI. One AGASA v3 on one HUL DTL is registered as one Clavis board. Channels are 1..16.
 
-デーモンは登録をメモリにだけ持ちます。止めると登録も、覚えていたチャンネル値も消えます。プラグインのコードを更新したあとは、デーモンを起動し直し、基板を登録し直します。
+The daemon keeps registrations only in memory. Stopping it drops the registrations and the remembered channel values. After a plugin code change, start the daemon again and register the boards again.
 
-## 依存関係
+## Dependencies
 
-Python 3.10 以上。このパッケージは `clavis` と `pydantic` に依存します。`clavis` は FastAPI、HTTPX、Textual、Typer、Uvicorn を使います。テストには pytest を入れます。
+Python 3.10 or newer. This package depends on `clavis` and `pydantic`. `clavis` uses FastAPI, HTTPX, Textual, Typer, and Uvicorn. Tests use pytest.
 
-同じディレクトリに、Clavis 本体のチェックアウト `clavis/` が並んでいる前提です。
+The Clavis checkout `clavis/` sits next to this package.
 
-## インストール
+## Install
 
-仮想環境が無いときだけ、先に作ります。
+Create the virtual environment only when it does not exist yet.
 
 ```bash
 cd /home/oper/clavis-slowcontrol
 python3 -m venv venv
 ```
 
-有効化してから入れます。
+Activate it, then install.
 
 ```bash
 cd /home/oper/clavis-slowcontrol
@@ -27,9 +27,9 @@ source venv/bin/activate
 python -m pip install -e clavis -e 'clavis-asagi[test]'
 ```
 
-## 起動
+## Start
 
-端末を1つ開いたままにする。
+Leave one terminal running.
 
 ```bash
 cd /home/oper/clavis-slowcontrol
@@ -37,26 +37,23 @@ source venv/bin/activate
 clavisd --uds /tmp/clavisd.sock
 ```
 
-別の端末で、同じ仮想環境とソケットを使う。`script/set.sh` は、有効化した環境の `python` を起動します。
+Use the same virtual environment in another terminal. `CLAVIS_UDS=/tmp/clavisd.sock` is set in `.bashrc`. `script/set.sh` starts `python` from the activated environment.
 
 ```bash
 cd /home/oper/clavis-slowcontrol
 source venv/bin/activate
-export CLAVIS_UDS=/tmp/clavisd.sock
 cd clavis-asagi
 ```
 
-`CLAVIS_UDS` を付けないと、クライアントは `/run/clavis/clavisd.sock` を見ます。
+## Usage
 
-## 使い方
-
-セレクタは `all`、IP の末尾か全アドレス、検出器名、`検出器-レイヤー`、登録名です。レイヤーは `CDC-1` と書きます。引数なしはエラーです。
+A selector is `all`, an IP octet or a full address, a detector name, `DETECTOR-LAYER`, or a board id. A layer is written as `CDC-1`. A command with no selector is an error.
 
 ### list
 
-台帳は `board_lists.txt` です。1行が1台の AGASA で、列は `IP  DTL  検出器  レイヤー  番号` です。`#` 以降と空行は読み飛ばします。登録名は `{検出器}-{レイヤー}-{番号}` です。同じ IP と DTL の1行目は group 0（`0x00`）、2行目は group 1（`0x20`）です。
+The inventory is `board_lists.txt`. One line is one AGASA. Columns are `IP  DTL  DETECTOR  LAYER  ID`. A `#` comment and a blank line are skipped. The registration name is `{detector}-{layer}-{number}`. On the same IP and DTL, the first line is group 0 (`0x00`) and the second line is group 1 (`0x20`).
 
-デーモンに入っている登録は、次で見ます。TUI では `r` で読み直します。
+Registrations held by the daemon are listed with the commands below. In the TUI, `r` reloads them.
 
 ```bash
 clavis boards list
@@ -65,7 +62,7 @@ clavis tui
 
 ### register
 
-台帳の行を、作成、接続、初期値の順で登録します。初期値は `asagi-defaults.txt` のその検出器の欄です。ファームウェアは `firmware_id=19472`、`firmware_version=1.1` です。
+Each selected inventory row is created, connected, and written with its initial values, in that order. The initial values are that detector's section in `asagi-defaults.txt`. The firmware is `firmware_id=19472` and `firmware_version=1.1`.
 
 ```bash
 script/set.sh register CDC
@@ -74,7 +71,7 @@ script/set.sh register all
 script/set.sh register CDC-1-0
 ```
 
-通信が3回失敗した1台は、デーモンを止めたまま作り直せます。作り直した値は、その検出器の初期値に戻ります。
+A board whose transfer fails three times can be recreated while the daemon stays up. The recreated board returns to that detector's initial values.
 
 ```bash
 script/set.sh replace SDC-8-0
@@ -82,7 +79,7 @@ script/set.sh replace SDC-8-0
 
 ### default
 
-`asagi-defaults.txt` に、検出器ごとの初期値を書きます。`register` はその `[検出器]` を全チャネルへ書きます。
+`asagi-defaults.txt` holds the initial values for each detector. `register` writes that `[DETECTOR]` section to every channel.
 
 ```text
 [CDC]
@@ -96,11 +93,11 @@ thr=-0.015
 aout=0
 ```
 
-抵抗の段は 1..8、容量の段は 1..16 です。`thr` は -1.8..1.8 V です。`aout` が `0` のときは全チャネルオフ、`1`..`16` はそのチャネルだけオンです。
+Resistance steps are 1..8. Capacitance steps are 1..16. `thr` is -1.8..1.8 V. `aout` of `0` turns every channel off. `1`..`16` turns on that channel only.
 
 ### init
 
-登録済みのボードを、`asagi-defaults.txt` のその検出器の欄へ戻します。数を変えるときは `set` を使います。
+`init` writes each registered board back to its detector section in `asagi-defaults.txt`. Change individual numbers with `set`.
 
 ```bash
 script/set.sh init CDC
@@ -109,7 +106,7 @@ script/set.sh init CDC-1
 
 ### set
 
-接続済みのボードへ、台帳の順に送ります。失敗したボードで止まります。短い名前は `csa-r`、`csa-c`、`pzc-r`、`pzc-c`、`shp-r`、`shp-c`、`thr` です。閾値は -1.8 V から 0.0035 V 刻みの最も近い値に直してから送ります。`-0.014` は `-0.015` になります。
+`set` sends values to connected boards in inventory order. It stops at the first board that fails. Short names are `csa-r`, `csa-c`, `pzc-r`, `pzc-c`, `shp-r`, `shp-c`, and `thr`. A threshold is stored as the nearest 0.0035 V step from -1.8 V before it is sent. `-0.014` is stored as `-0.015`.
 
 ```bash
 script/set.sh set all thr=-0.015
@@ -120,11 +117,11 @@ script/set.sh set E15TC-1-1 thr=-0.015
 script/set.sh set E15TC-1-1 3 thr=-0.015
 ```
 
-打ったコマンドは `script/set.log` に残ります。デーモンが覚えた値が変わったときだけ、`log/thr.log` のようにパラメータごとのファイルへ追記します。
+Typed commands are appended to `script/set.log`. A remembered value is appended to a per-parameter file, such as `log/thr.log`, only when that remembered value changes.
 
 ### aout
 
-アナログ出力は、検出器ごとに1台の1チャネルだけがオンになります。同じ検出器で新しくオンにすると、その検出器でオンだった ASAGI はオフになります。
+Analog output is on for one channel of one board per detector. Turning a new channel on for the same detector turns off the ASAGI that was on for that detector.
 
 ```bash
 script/aout.sh E15TC-1-1 3
@@ -133,11 +130,11 @@ script/aout.sh off
 
 ### testpulse
 
-1. `register` が、全チャネルへその検出器の初期値を書く。
-2. `tp_en=on` で、受け付けるチャネルを選ぶ。そのチャネルは CSA 8/2、PZC 8/8、SHP 8/8、threshold -0.099 V になり、それまでの値は覚えておく。
-3. 見たいチャネルを `script/aout.sh` でオンにする。
-4. `tp_gen=on` で発生させる。既定は周期 1 ms、10000 回です。`set` は発生を始めたら戻るので、同じ端末から `tp_gen=off` で止められます。Ctrl+C で止めるときは `script/set.sh pulse` を使う。
-5. `tp_en=off` で、オンにする前の RC と threshold に戻る。
+1. `register` writes that detector's initial values to every channel.
+2. `tp_en=on` selects the channels that accept the pulse. Those channels become CSA 8/2, PZC 8/8, SHP 8/8, and threshold -0.099 V. The previous values are remembered.
+3. Turn on the channel to watch with `script/aout.sh`.
+4. `tp_gen=on` generates the pulse. The default is a 1 ms period and 10000 pulses. `set` returns after the burst starts, so `tp_gen=off` from the same terminal stops it. Use `script/set.sh pulse` when stopping with Ctrl+C.
+5. `tp_en=off` restores the RC values and the threshold from before the channels were turned on.
 
 ```bash
 script/set.sh register CDC
@@ -150,4 +147,4 @@ script/set.sh set CDC-1 tp_gen=off
 script/set.sh set all tp_en=off
 ```
 
-`tp_gen=on` は、セレクタに入った DTL へ出ます。同じ HUL の別の検出器には出ません。発生中、その検出器は `tp_gen=off` 以外を受け付けません。
+`tp_gen=on` drives the DTLs inside the selector. It does not drive another detector on the same HUL. While the pulse is running, that detector accepts only `tp_gen=off`.
