@@ -1,51 +1,87 @@
 # clavis-asagi
 
-Clavis plugin for ASAGI. One AGASA v3 on one HUL DTL is registered as one Clavis board. Channels are 1..16.
+ASAGI slow control plugin for Clavis. Verifies firmware, programs one AGASA v3 ASIC (16 input channels) on one HUL DTL, and controls the test pulse through RBCP. Use Clavis's shared CLI and daemon to control the board.
 
-The daemon keeps registrations only in memory. Stopping it drops the registrations and the remembered channel values. After a plugin code change, start the daemon again and register the boards again.
+The package follows [clavis-samidare](https://github.com/claus-92/clavis-samidare):
 
-## Dependencies
+```text
+src/clavis_asagi/
+├── __init__.py
+├── board.py
+├── config.py
+├── controls.py
+├── plugin.py
+├── registers.py
+├── rbcp.py
+├── cli.py
+└── parameter_definitions/
+    └── asagi.json
+```
 
-Python 3.10 or newer. This package depends on `clavis` and `pydantic`. `clavis` uses FastAPI, HTTPX, Textual, Typer, and Uvicorn. Tests use pytest.
+`board.py` implements board operations. `config.py` validates connection settings. `controls.py` validates and encodes AGASA settings. `plugin.py` registers the board and constructs its client. `registers.py` defines the firmware address map. The JSON file supplies parameter definitions to Clavis. `cli.py` is the operator command used by `script/set.sh`.
 
-The Clavis checkout `clavis/` sits next to this package.
+`rbcp.py` is the additional protocol client ASAGI needs. SAMIDARE uses the Fakernet client supplied by Clavis. ASAGI uses SiTCP RBCP, which the local Clavis package does not provide. The protocols are not interchangeable.
 
-## Install
+## Initial installation
 
-Create the virtual environment only when it does not exist yet.
+Install Git and Python 3.10 or newer. From a directory of your choice, create a workspace named `clavis-slowcontrol` and clone both repositories into it:
 
 ```bash
-cd /home/oper/clavis-slowcontrol
+mkdir clavis-slowcontrol
+cd clavis-slowcontrol
+git clone https://github.com/claus-92/clavis.git
+git clone https://github.com/yykimura/clavis-asagi.git
+```
+
+Create one virtual environment for both packages, then install Clavis first and the ASAGI plugin second:
+
+```bash
 python3 -m venv venv
-```
-
-Activate it, then install.
-
-```bash
-cd /home/oper/clavis-slowcontrol
 source venv/bin/activate
-python -m pip install -e clavis -e 'clavis-asagi[test]'
+python -m pip install -e ./clavis
+python -m pip install -e './clavis-asagi[test]'
+python -m pip show clavis clavis-asagi
 ```
 
-## Start
+The workspace now has this layout:
 
-Leave one terminal running.
+```text
+clavis-slowcontrol/
+├── venv/
+├── clavis/
+└── clavis-asagi/
+```
+
+The `[test]` extra installs pytest. Editable installs (`-e`) use the local source directly. Reinstall after changes to `pyproject.toml` or plugin entry points.
+
+## Start the daemon and CLI
+
+In terminal 1, open the `clavis-slowcontrol` directory, activate the environment, and start the daemon. Leave it running:
 
 ```bash
-cd /home/oper/clavis-slowcontrol
 source venv/bin/activate
 clavisd --uds /tmp/clavisd.sock
 ```
 
-Use the same virtual environment in another terminal. `CLAVIS_UDS=/tmp/clavisd.sock` is set in `.bashrc`. `script/set.sh` starts `python` from the activated environment.
+In terminal 2, open the same `clavis-slowcontrol` directory and activate the environment. `CLAVIS_UDS=/tmp/clavisd.sock` is set in `.bashrc`.
 
 ```bash
-cd /home/oper/clavis-slowcontrol
 source venv/bin/activate
+clavis status
+clavis boards types
+```
+
+`boards types` should include `asagi`. Restart the daemon after installing or updating the plugin. Without `CLAVIS_UDS`, Clavis tries its default socket `/run/clavis/clavisd.sock`. Clavis's `--host` option refers to an HTTP daemon URL. The ASAGI IP belongs in the board's `host=` setting.
+
+## Register and operate ASAGI
+
+Open `clavis-asagi` in the command terminal. `script/set.sh` starts `python` from the activated environment.
+
+```bash
 cd clavis-asagi
 ```
 
-## Usage
+The daemon keeps registrations only in memory. Stopping it drops the registrations and the remembered channel values. After a plugin code change, start the daemon again and register the boards again.
 
 A selector is `all`, an IP octet or a full address, a detector name, `DETECTOR-LAYER`, or a board id. A layer is written as `CDC-1`. A command with no selector is an error.
 
