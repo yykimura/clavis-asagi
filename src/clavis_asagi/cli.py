@@ -297,6 +297,18 @@ def parse_board_list(text: str) -> list[BoardEntry]:
     ]
 
 
+def _rows_for_hyphen_layer(rows: list[BoardEntry], selector: str) -> list[BoardEntry]:
+    """DETECTOR-LAYER. The detector name may itself contain hyphens."""
+    detector, separator, layer_raw = selector.rpartition("-")
+    if not separator or not detector or not any(entry.detector == detector for entry in rows):
+        return []
+    try:
+        layer = _nonnegative(layer_raw, "Layer")
+    except ValueError:
+        return []
+    return [entry for entry in rows if entry.detector == detector and entry.layer == layer]
+
+
 def select_boards(rows: list[BoardEntry], selector: str) -> list[BoardEntry]:
     """Match every row, one IP, one detector, one detector layer, or one board id."""
     if selector == "all":
@@ -304,12 +316,10 @@ def select_boards(rows: list[BoardEntry], selector: str) -> list[BoardEntry]:
     elif any(entry.board_id == selector for entry in rows):
         chosen = [entry for entry in rows if entry.board_id == selector]
     elif ":" in selector:
-        detector, _, layer_raw = selector.partition(":")
-        try:
-            layer = _nonnegative(layer_raw, "Layer")
-        except ValueError as exc:
-            raise ValueError(f"Selector must be DETECTOR:LAYER, got {selector}") from exc
-        chosen = [entry for entry in rows if entry.detector == detector and entry.layer == layer]
+        rewritten = selector.replace(":", "-", 1)
+        raise ValueError(f"Write {rewritten} for a layer")
+    elif any(entry.detector == selector for entry in rows):
+        chosen = [entry for entry in rows if entry.detector == selector]
     else:
         try:
             host = _host_from_selector(selector)
@@ -318,7 +328,7 @@ def select_boards(rows: list[BoardEntry], selector: str) -> list[BoardEntry]:
         if host is not None:
             chosen = [entry for entry in rows if entry.host == host]
         else:
-            chosen = [entry for entry in rows if entry.detector == selector]
+            chosen = _rows_for_hyphen_layer(rows, selector)
     if not chosen:
         raise ValueError(f"No boards listed for {selector}")
     return chosen
@@ -398,9 +408,9 @@ def _boards_for_register(args: list[str]) -> list[BoardEntry]:
 
 def _print_register_usage() -> None:
     print("usage: script/set.sh register SELECTOR [FILE]", file=sys.stderr)
-    print("SELECTOR is all, an IP, a detector, DETECTOR:LAYER, or a board id", file=sys.stderr)
+    print("SELECTOR is all, an IP, a detector, DETECTOR-LAYER, or a board id", file=sys.stderr)
     print("example: script/set.sh register CDC", file=sys.stderr)
-    print("example: script/set.sh register CDC:1", file=sys.stderr)
+    print("example: script/set.sh register CDC-1", file=sys.stderr)
 
 
 def _register_rows(chosen: list[tuple[BoardEntry, InitialValues]]) -> int:
@@ -491,7 +501,7 @@ def pulse_main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) != 1:
         print("usage: script/set.sh pulse SELECTOR", file=sys.stderr)
-        print("example: script/set.sh pulse CDC:1", file=sys.stderr)
+        print("example: script/set.sh pulse CDC-1", file=sys.stderr)
         print("example: script/set.sh pulse SDC", file=sys.stderr)
         return 2
     try:
@@ -741,7 +751,7 @@ def _print_init_usage() -> None:
         "usage: script/set.sh init SELECTOR CSA_R CSA_C PZC_R PZC_C SHP_R SHP_C THRESHOLD AOUT_CHANNEL",
         file=sys.stderr,
     )
-    print("SELECTOR is all, an IP, a detector, DETECTOR:LAYER, or a board id", file=sys.stderr)
+    print("SELECTOR is all, an IP, a detector, DETECTOR-LAYER, or a board id", file=sys.stderr)
     print("example: script/set.sh init CDC 2 2 4 4 2 8 -0.015 1", file=sys.stderr)
     print("example: script/set.sh init CDC-1-0 2 2 4 4 2 8 -0.015 1", file=sys.stderr)
 
@@ -749,13 +759,13 @@ def _print_init_usage() -> None:
 def _print_set_usage() -> None:
     print(
         "usage: script/set.sh set SELECTOR [CHANNEL] KEY=VALUE ...\n"
-        "SELECTOR is all, an IP, a detector, DETECTOR:LAYER, or a board id.\n"
+        "SELECTOR is all, an IP, a detector, DETECTOR-LAYER, or a board id.\n"
         "CHANNEL 1..16 writes one channel. Omit it to write every channel.\n"
         "aout=on turns on the named channel of one board. aout=off turns analog output off.\n"
         "testpulse_period_ms, testpulse_count, and tp_gen are board settings.\n"
-        "example: script/set.sh set CDC:1 threshold=-0.015\n"
+        "example: script/set.sh set CDC-1 threshold=-0.015\n"
         "example: script/aout.sh E15TC-1-1 3\n"
-        "example: script/set.sh set CDC:1 tp_gen=on\n"
+        "example: script/set.sh set CDC-1 tp_gen=on\n"
         "example: script/set.sh set SDC tp_gen=on",
         file=sys.stderr,
     )

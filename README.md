@@ -50,7 +50,7 @@ cd clavis-asagi
 
 ## 使い方
 
-セレクタは `all`、IP の末尾か全アドレス、検出器名、`検出器:レイヤー`、登録名です。引数なしはエラーです。
+セレクタは `all`、IP の末尾か全アドレス、検出器名、`検出器-レイヤー`、登録名です。レイヤーは `CDC-1` と書きます。引数なしはエラーです。
 
 ### list
 
@@ -69,7 +69,7 @@ clavis tui
 
 ```bash
 script/set.sh register CDC
-script/set.sh register CDC:1
+script/set.sh register CDC-1
 script/set.sh register all
 script/set.sh register CDC-1-0
 ```
@@ -111,7 +111,7 @@ script/set.sh init CDC 2 2 4 4 2 8 -0.015 1
 ```bash
 script/set.sh set all thr=-0.015
 script/set.sh set E15TC thr=-0.015
-script/set.sh set CDC:1 thr=-0.015 csa-r=2
+script/set.sh set CDC-1 thr=-0.015 csa-r=2
 script/set.sh set 200 csa-r=2
 script/set.sh set E15TC-1-1 thr=-0.015
 script/set.sh set E15TC-1-1 3 thr=-0.015
@@ -141,9 +141,9 @@ script/set.sh register CDC
 script/set.sh set all tp_en=on
 script/aout.sh CDC-1-0 3
 script/set.sh set CDC-1-0 testpulse_period_ms=100 testpulse_count=10
-script/set.sh set CDC:1 tp_gen=on
-script/set.sh pulse CDC:1
-script/set.sh set CDC:1 tp_gen=off
+script/set.sh set CDC-1 tp_gen=on
+script/set.sh pulse CDC-1
+script/set.sh set CDC-1 tp_gen=off
 script/set.sh set all tp_en=off
 ```
 

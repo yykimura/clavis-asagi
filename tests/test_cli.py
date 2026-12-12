@@ -115,11 +115,13 @@ def test_register_can_name_a_detector(tmp_path) -> None:
     path.write_text("200 0 CDC 1 0\n200 1 CDC 1 1\n201 0 SDC 2 0\n", encoding="utf-8")
     cdc = _boards_for_register(["CDC", str(path)])
     assert [entry.board_id for entry in cdc] == ["CDC-1-0", "CDC-1-1"]
-    assert [entry.board_id for entry in _boards_for_register(["CDC:1", str(path)])] == [
+    assert [entry.board_id for entry in _boards_for_register(["CDC-1", str(path)])] == [
         "CDC-1-0", "CDC-1-1",
     ]
     assert [entry.detector for entry in _boards_for_register([str(path)])] == ["CDC", "CDC", "SDC"]
-    assert len(_boards_for_register(["CDC:7"])) == 24
+    assert len(_boards_for_register(["CDC-7"])) == 24
+    with pytest.raises(ValueError, match="Write CDC-1"):
+        _boards_for_register(["CDC:1", str(path)])
     assert register_main([]) == 2
     assert replace_main([]) == 2
     assert register_main(["ZZZ"]) == 2
@@ -164,9 +166,11 @@ def test_select_boards_by_ip_detector_and_layer() -> None:
         "CDC-1-3", "SDC-3-4",
     ]
     assert [entry.detector for entry in select_boards(rows, "CDC")] == ["CDC", "CDC", "CDC"]
-    assert [entry.board_id for entry in select_boards(rows, "CDC:1")] == [
+    assert [entry.board_id for entry in select_boards(rows, "CDC-1")] == [
         "CDC-1-1", "CDC-1-3",
     ]
+    with pytest.raises(ValueError, match="Write CDC-1"):
+        select_boards(rows, "CDC:1")
     assert select_boards(rows, "all") == rows
     assert select_boards(rows, "SDC-3-4")[0].number == 4
     with pytest.raises(ValueError, match="No boards listed for 199"):
@@ -236,7 +240,7 @@ def test_pulse_targets_keep_every_selected_dtl_on_one_hul() -> None:
     assert _format_dtls(sdc_targets[0][1]) == "0-3"
     bpc_channels = {entry.dtl_channel for entry in select_boards(rows, "BPC")}
     assert bpc_channels.isdisjoint({int(part) for part in sdc_targets[0][1].split(",")})
-    layer = select_boards(rows, "CDC:1")
+    layer = select_boards(rows, "CDC-1")
     layer_targets = _pulse_targets(layer)
     assert len(layer_targets) == 1
     assert layer_targets[0][1] == ",".join(str(entry.dtl_channel) for entry in layer)
