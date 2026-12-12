@@ -553,6 +553,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
     global_settings = GLOBAL_KEYS.intersection(options)
+    if "tp_gen" in options and kind == "channel":
+        print("Invalid value: tp_gen is not a channel setting", file=sys.stderr)
+        return 2
     if global_settings and kind == "channel":
         print("Invalid value: test pulse settings are not channel settings", file=sys.stderr)
         return 2
@@ -696,6 +699,7 @@ def _print_set_usage() -> None:
         "CHANNEL 1..16 writes one channel. Omit it to write every channel.\n"
         "aout=on turns on the named channel of one board. aout=off turns analog output off.\n"
         "testpulse_period_ms, testpulse_count, and tp_gen are board settings.\n"
+        "A channel number with tp_gen is an error.\n"
         "example: script/set.sh set CDC-1 threshold=-0.015\n"
         "example: script/aout.sh E15TC-1-1 3\n"
         "example: script/set.sh set CDC-1 tp_gen=on\n"

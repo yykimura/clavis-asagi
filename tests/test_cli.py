@@ -200,6 +200,13 @@ def test_set_command_accepts_a_channel_or_board_settings() -> None:
         parse_assignments(["testpulse_count=10", "threshold=-0.015"])
 
 
+def test_tp_gen_on_one_channel_is_rejected(capsys) -> None:
+    assert main(["CDC-1-0", "3", "tp_gen=on"]) == 2
+    assert "tp_gen is not a channel setting" in capsys.readouterr().err
+    assert main(["SDC-1", "1", "tp_gen=off"]) == 2
+    assert "tp_gen is not a channel setting" in capsys.readouterr().err
+
+
 def test_group_commands_reject_a_missing_value_list() -> None:
     assert init_main(["199"]) == 2
     assert init_main(["nope"]) == 2
