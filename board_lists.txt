@@ -1,0 +1,155 @@
+# 1行が1台の AGASA。列は IP  DTL  検出器  レイヤー  番号
+# レイヤーは1オリジン。登録名は {検出器}-{レイヤー}-{番号}。IP と DTL は名前に入らない。
+# 同じ IP と DTL の1行目は 0x00（group 0）、2行目は 0x20（group 1）。
+# アドレス 200 と 201 は仮。1つの HUL の DTL は 0 から 63。
+
+# SDC (E72parasite Nov 2026)
+113 0 SDC 1 0
+113 0 SDC 2 0
+113 1 SDC 3 0
+113 1 SDC 4 0
+113 2 SDC 5 0
+113 2 SDC 6 0
+113 3 SDC 7 0
+113 3 SDC 8 0
+
+# E15TC (E72parasite Nov 2026)
+115 0 E15TC 1 0
+115 2 E15TC 1 1
+
+# BPC (TmpIP)
+113 4 BPC 1 0
+113 4 BPC 2 0
+113 5 BPC 3 0
+113 5 BPC 4 0
+113 6 BPC 5 0
+113 6 BPC 6 0
+113 7 BPC 7 0
+113 7 BPC 8 0
+
+# CDC layer 1 (tmpIP)
+200   0  CDC  1   0
+200   1  CDC  1   1
+200   2  CDC  1   2
+200   3  CDC  1   3
+200   4  CDC  1   4
+200   5  CDC  1   5
+200   6  CDC  1   6
+200   7  CDC  1   7
+200   8  CDC  1   8
+200   9  CDC  1   9
+200  10  CDC  1  10
+200  11  CDC  1  11
+200  12  CDC  1  12
+200  13  CDC  1  13
+# CDC layer 2
+200  14  CDC  2   0
+200  15  CDC  2   1
+200  16  CDC  2   2
+200  17  CDC  2   3
+200  18  CDC  2   4
+200  19  CDC  2   5
+200  20  CDC  2   6
+200  21  CDC  2   7
+200  22  CDC  2   8
+200  23  CDC  2   9
+200  24  CDC  2  10
+200  25  CDC  2  11
+# CDC layer 3
+200  26  CDC  3   0
+200  27  CDC  3   1
+200  28  CDC  3   2
+200  29  CDC  3   3
+200  30  CDC  3   4
+200  31  CDC  3   5
+200  32  CDC  3   6
+200  33  CDC  3   7
+200  34  CDC  3   8
+200  35  CDC  3   9
+200  36  CDC  3  10
+200  37  CDC  3  11
+200  38  CDC  3  12
+# CDC layer 4
+200  39  CDC  4   0
+200  40  CDC  4   1
+200  41  CDC  4   2
+200  42  CDC  4   3
+200  43  CDC  4   4
+200  44  CDC  4   5
+200  45  CDC  4   6
+200  46  CDC  4   7
+200  47  CDC  4   8
+200  48  CDC  4   9
+200  49  CDC  4  10
+200  50  CDC  4  11
+200  51  CDC  4  12
+200  52  CDC  4  13
+200  53  CDC  4  14
+# CDC layer 5
+200  54  CDC  5   0
+200  55  CDC  5   1
+200  56  CDC  5   2
+200  57  CDC  5   3
+200  58  CDC  5   4
+200  59  CDC  5   5
+200  60  CDC  5   6
+200  61  CDC  5   7
+200  62  CDC  5   8
+200  63  CDC  5   9
+# CDC layer 5 continues on 201
+201   0  CDC  5  10
+201   1  CDC  5  11
+201   2  CDC  5  12
+201   3  CDC  5  13
+201   4  CDC  5  14
+201   5  CDC  5  15
+201   6  CDC  5  16
+201   7  CDC  5  17
+201   8  CDC  5  18
+201   9  CDC  5  19
+# CDC layer 6
+201  10  CDC  6   0
+201  11  CDC  6   1
+201  12  CDC  6   2
+201  13  CDC  6   3
+201  14  CDC  6   4
+201  15  CDC  6   5
+201  16  CDC  6   6
+201  17  CDC  6   7
+201  18  CDC  6   8
+201  19  CDC  6   9
+201  20  CDC  6  10
+201  21  CDC  6  11
+201  22  CDC  6  12
+201  23  CDC  6  13
+201  24  CDC  6  14
+201  25  CDC  6  15
+201  26  CDC  6  16
+201  27  CDC  6  17
+201  28  CDC  6  18
+201  29  CDC  6  19
+# CDC layer 7
+201  30  CDC  7   0
+201  31  CDC  7   1
+201  32  CDC  7   2
+201  33  CDC  7   3
+201  34  CDC  7   4
+201  35  CDC  7   5
+201  36  CDC  7   6
+201  37  CDC  7   7
+201  38  CDC  7   8
+201  39  CDC  7   9
+201  40  CDC  7  10
+201  41  CDC  7  11
+201  42  CDC  7  12
+201  43  CDC  7  13
+201  44  CDC  7  14
+201  45  CDC  7  15
+201  46  CDC  7  16
+201  47  CDC  7  17
+201  48  CDC  7  18
+201  49  CDC  7  19
+201  50  CDC  7  20
+201  51  CDC  7  21
+201  52  CDC  7  22
+201  53  CDC  7  23

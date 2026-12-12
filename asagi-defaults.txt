@@ -1,0 +1,44 @@
+# 登録時に全チャネルへ書く値。検出器ごとに [名前] を書く。
+# script/set.sh register は、対象の検出器の欄を使う。
+# 抵抗の段は 1 から 8。容量の段は 1 から 16。thr は -1.8 から 1.8。
+# aout はアナログ出力のチャネル。0 は全チャネルオフ。1 から 16 はそのチャネルだけオン。
+
+[CDC]
+csa-r=2
+csa-c=2
+pzc-r=4
+pzc-c=8
+shp-r=2
+shp-c=8
+thr=-0.015
+aout=0
+
+[SDC]
+csa-r=2
+csa-c=1
+pzc-r=2
+pzc-c=8
+shp-r=4
+shp-c=8
+thr=-0.015
+aout=0
+
+[E15TC]
+csa-r=2
+csa-c=2
+pzc-r=4
+pzc-c=8
+shp-r=2
+shp-c=8
+thr=-0.015
+aout=0
+
+[BPC]
+csa-r=2
+csa-c=2
+pzc-r=4
+pzc-c=4
+shp-r=2
+shp-c=8
+thr=-0.015
+aout=0

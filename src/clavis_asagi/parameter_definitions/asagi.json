@@ -1,0 +1,341 @@
+{
+  "generalParameters": [
+    {
+      "name": "tp_gen",
+      "type": "integer",
+      "defaultValue": 0,
+      "options": [],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "1 repeats the send testpulse_count times on the DTL channels in testpulse_dtls and then stops. An empty list uses this board's DTL. One send writes command 0x40 plus 100 zero bytes to each selected FIFO and starts those StateCom bits. It does not set a pulse width. 0 forces a running burst off, or records idle when none is running. The shell accepts on and off."
+    },
+    {
+      "name": "testpulse_dtls",
+      "type": "string",
+      "defaultValue": "",
+      "options": [],
+      "description": "Comma-separated DTL channels for the next tp_gen=1 on this HUL. Empty uses this board's DTL. asagi.sh fills this from the selector, for example every DTL of CDC layer 1 or of SDC."
+    },
+    {
+      "name": "testpulse_period_ms",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [],
+      "minimum": 1,
+      "maximum": 60000,
+      "description": "Gap after each send, in milliseconds. The default is 1 ms."
+    },
+    {
+      "name": "testpulse_count",
+      "type": "integer",
+      "defaultValue": 10000,
+      "options": [],
+      "minimum": 1,
+      "maximum": 1000000,
+      "description": "How many times to send the 0x40 pattern. The default is 10000. One count is one sequencer pass, not one shaped pulse."
+    }
+  ],
+  "groupParameters": [
+    {
+      "name": "polarity",
+      "type": "string",
+      "defaultValue": "normal",
+      "options": [
+        "normal",
+        "inverted"
+      ],
+      "description": "ToT Polarity"
+    },
+    {
+      "name": "tp_en",
+      "type": "boolean",
+      "defaultValue": false,
+      "description": "Per-channel AGASA bit. true lets that channel receive a test pulse and sets CSA 8/2, PZC 8/8, SHP 8/8, and threshold -0.099 V. false restores the RC and threshold from before it was turned on. A group write applies it to every channel. It does not generate the pulse. The shell accepts on and off.",
+      "options": []
+    },
+    {
+      "name": "threshold",
+      "type": "number",
+      "defaultValue": 1.8,
+      "description": "Comp. Threshold. A typed voltage is stored as the nearest 0.0035 V step from -1.8 V. -0.014 is stored as -0.015. An exact midpoint uses the higher step.",
+      "options": [],
+      "minimum": -1.8,
+      "maximum": 1.8
+    },
+    {
+      "name": "csa_res",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "description": "CSA resistance step (1 = 32 kΩ)"
+    },
+    {
+      "name": "csa_cap",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "description": "CSA capacitance step (1 = 250 fF)"
+    },
+    {
+      "name": "pzc_res",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "description": "PZC resistance step (1 = 32 kΩ)"
+    },
+    {
+      "name": "pzc_cap",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "description": "PZC capacitance step (1 = 250 fF)"
+    },
+    {
+      "name": "shp_res",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "description": "SHP resistance step (1 = 7.5 kΩ)"
+    },
+    {
+      "name": "shp_cap",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "description": "SHP capacitance step (1 = 250 fF)"
+    }
+  ],
+  "channelParameters": [
+    {
+      "name": "analog_output",
+      "type": "boolean",
+      "defaultValue": false,
+      "description": "Turn this channel's analog output on or off. Only one channel of an ASAGI can be on.",
+      "options": []
+    },
+    {
+      "name": "polarity",
+      "type": "string",
+      "defaultValue": "normal",
+      "options": [
+        "normal",
+        "inverted"
+      ],
+      "description": "ToT Polarity"
+    },
+    {
+      "name": "tp_en",
+      "type": "boolean",
+      "defaultValue": false,
+      "description": "Per-channel AGASA bit. true lets that channel receive a test pulse and sets CSA 8/2, PZC 8/8, SHP 8/8, and threshold -0.099 V. false restores the RC and threshold from before it was turned on. A group write applies it to every channel. It does not generate the pulse. The shell accepts on and off.",
+      "options": []
+    },
+    {
+      "name": "threshold",
+      "type": "number",
+      "defaultValue": 1.8,
+      "description": "Comp. Threshold. A typed voltage is stored as the nearest 0.0035 V step from -1.8 V. -0.014 is stored as -0.015. An exact midpoint uses the higher step.",
+      "options": [],
+      "minimum": -1.8,
+      "maximum": 1.8
+    },
+    {
+      "name": "csa_res",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "description": "CSA resistance step (1 = 32 kΩ)"
+    },
+    {
+      "name": "csa_cap",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "description": "CSA capacitance step (1 = 250 fF)"
+    },
+    {
+      "name": "pzc_res",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "description": "PZC resistance step (1 = 32 kΩ)"
+    },
+    {
+      "name": "pzc_cap",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "description": "PZC capacitance step (1 = 250 fF)"
+    },
+    {
+      "name": "shp_res",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "description": "SHP resistance step (1 = 7.5 kΩ)"
+    },
+    {
+      "name": "shp_cap",
+      "type": "integer",
+      "defaultValue": 1,
+      "options": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "description": "SHP capacitance step (1 = 250 fF)"
+    }
+  ]
+}

@@ -16,7 +16,7 @@ class RbcpError(RuntimeError):
 
 
 class RbcpRegisterClient:
-    def __init__(self, transport: Transport, *, timeout: float = 0.1) -> None:
+    def __init__(self, transport: Transport, *, timeout: float = 1.0) -> None:
         self.transport = transport
         self.timeout = timeout
         self.is_open = False

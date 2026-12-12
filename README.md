@@ -1,336 +1,150 @@
-# clavis-stag
+# clavis-asagi
 
-STAG v2 slow control plugin for Clavis. Verifies firmware, programs four
-AGASA v3 ASICs (64 input channels), and controls FPGA test pulses through RBCP.
-Use Clavis's shared CLI and daemon to control the board.
+Clavis の ASAGI プラグインです。HUL の DTL 1本の上の AGASA v3 を、1個の Clavis 基板として登録します。チャンネルは 1..16 です。
 
-The package follows
-[clavis-samidare](https://github.com/claus-92/clavis-samidare):
+デーモンは登録をメモリにだけ持ちます。止めると登録も、覚えていたチャンネル値も消えます。プラグインのコードを更新したあとは、デーモンを起動し直し、基板を登録し直します。
 
-```text
-src/clavis_stag/
-├── __init__.py
-├── board.py
-├── config.py
-├── controls.py
-├── plugin.py
-├── registers.py
-├── rbcp.py
-└── parameter_definitions/
-    └── stag.json
-```
+## 依存関係
 
-`board.py` implements board operations; `config.py` validates connection settings;
-`controls.py` validates and encodes AGASA settings; `plugin.py` registers the
-board and constructs its client; `registers.py` defines the firmware address map.
-The JSON file supplies parameter definitions to Clavis.
+Python 3.10 以上。このパッケージは `clavis` と `pydantic` に依存します。`clavis` は FastAPI、HTTPX、Textual、Typer、Uvicorn を使います。テストには pytest を入れます。
 
-`rbcp.py` is the additional protocol client STAG needs. SAMIDARE uses the
-Fakernet client supplied by Clavis; STAG uses SiTCP RBCP, which the local Clavis
-package does not provide. The protocols are not interchangeable.
+同じディレクトリに、Clavis 本体のチェックアウト `clavis/` が並んでいる前提です。
 
-## Initial installation
+## インストール
 
-Install Git and Python 3.10 or newer. From a directory of your choice, create a
-workspace named `clavis-slowcontrol` and clone both repositories into it:
+仮想環境が無いときだけ、先に作ります。
 
 ```bash
-mkdir clavis-slowcontrol
-cd clavis-slowcontrol
-git clone https://github.com/claus-92/clavis.git
-git clone https://github.com/lakmins7/clavis-stag.git
+cd /home/oper/clavis-slowcontrol
+python3 -m venv venv
 ```
 
-Create one virtual environment for both packages, then install Clavis first and
-the STAG plugin second:
+有効化してから入れます。
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ./clavis
-python -m pip install -e './clavis-stag[test]'
-python -m pip show clavis clavis-stag
+cd /home/oper/clavis-slowcontrol
+source venv/bin/activate
+python -m pip install -e clavis -e 'clavis-asagi[test]'
 ```
 
-The workspace now has this layout:
+## 起動
 
-```text
-clavis-slowcontrol/
-├── .venv/
-├── clavis/
-└── clavis-stag/
-```
-
-The `[test]` extra installs pytest. Editable installs (`-e`) use the local source
-directly. Reinstall after changes to `pyproject.toml` or plugin entry points.
-Update both checkouts to get the compact shared CLI output described below.
-
-## Start the daemon and CLI
-
-In terminal 1, open the `clavis-slowcontrol` directory, activate the environment,
-and start the daemon. Leave it running:
+端末を1つ開いたままにする。
 
 ```bash
-source .venv/bin/activate
+cd /home/oper/clavis-slowcontrol
+source venv/bin/activate
 clavisd --uds /tmp/clavisd.sock
 ```
 
-In terminal 2, open the same `clavis-slowcontrol` directory, activate the
-environment, and configure the same socket:
+別の端末で、同じ仮想環境とソケットを使う。`script/set.sh` は、有効化した環境の `python` を起動します。
 
 ```bash
-source .venv/bin/activate
+cd /home/oper/clavis-slowcontrol
+source venv/bin/activate
 export CLAVIS_UDS=/tmp/clavisd.sock
-clavis status
-clavis boards types
+cd clavis-asagi
 ```
 
-`boards types` should include `stag`. Restart the daemon after installing or
-updating the plugin. Set `CLAVIS_UDS` in each new command terminal; otherwise
-Clavis tries its default socket `/run/clavis/clavisd.sock`. Alternatively, put
-`--uds /tmp/clavisd.sock` directly after `clavis` in each command. Clavis's
-`--host` option refers to an HTTP daemon URL; the STAG IP belongs in the board's
-`host=...` setting below.
+`CLAVIS_UDS` を付けないと、クライアントは `/run/clavis/clavisd.sock` を見ます。
 
-## Create and initialize STAG
+## 使い方
 
-Register the board and connect (replace `192.168.10.16` with its IP):
+セレクタは `all`、IP の末尾か全アドレス、検出器名、`検出器:レイヤー`、登録名です。引数なしはエラーです。
+
+### list
+
+台帳は `board_lists.txt` です。1行が1台の AGASA で、列は `IP  DTL  検出器  レイヤー  番号` です。`#` 以降と空行は読み飛ばします。登録名は `{検出器}-{レイヤー}-{番号}` です。同じ IP と DTL の1行目は group 0（`0x00`）、2行目は group 1（`0x20`）です。
+
+デーモンに入っている登録は、次で見ます。TUI では `r` で読み直します。
 
 ```bash
-clavis boards create board_type=stag board_id=stag-001 name=STAG host=192.168.10.16
-clavis boards connect stag-001
-clavis boards status stag-001
+clavis boards list
+clavis tui
 ```
 
-Initialize all four ASICs before editing individual channels. Specify every
-channel parameter so this sequence also restores defaults after earlier edits:
+### register
+
+台帳の行を、作成、接続、初期値の順で登録します。初期値は `asagi-defaults.txt` のその検出器の欄です。ファームウェアは `firmware_id=19472`、`firmware_version=1.1` です。
 
 ```bash
-clavis boards set-global stag-001 testpulse_mask=0
-for chip in 0 1 2 3; do
-  clavis boards set-group stag-001 "$chip" \
-    analog_output=false polarity=normal testpulse=false threshold=1.8 \
-    csa_res=32 pzc_res=32 shp_res=7.5 \
-    csa_cap=250 pzc_cap=250 shp_cap=250
-done
+script/set.sh register CDC
+script/set.sh register CDC:1
+script/set.sh register all
+script/set.sh register CDC-1-0
 ```
 
-## Test pulse injection and analog output
-
-Enable channel 1's injection path and analog output, then enable the FPGA's
-10 kHz pulse generator for its ASIC. Both enables are required:
+通信が3回失敗した1台は、デーモンを止めたまま作り直せます。作り直した値は、その検出器の初期値に戻ります。
 
 ```bash
-clavis boards set-channel stag-001 1 testpulse=true analog_output=true
-clavis boards set-global stag-001 testpulse_mask=1
+script/set.sh replace SDC-8-0
 ```
 
-The generator mask uses one bit per ASIC: `1`, `2`, `4`, `8`; use `3` for the
-first two ASICs or `15` for all four. Channel IDs are **1..64**, while ASIC group
-IDs are **0..3** (channels 1–16 belong to group 0). Configure additional channels
-with subsequent `set-channel` commands; previous edits remain in daemon memory.
+### default
 
-Stop the FPGA generators:
-
-```bash
-clavis boards set-global stag-001 testpulse_mask=0
-```
-
-For an external input signal, enable analog output with injection disabled:
-
-```bash
-clavis boards set-channel stag-001 1 testpulse=false analog_output=true
-```
-
-The daemon remembers successful channel edits for the board instance's lifetime.
-The first update to an ASIC
-programs defaults for its other channels; later edits preserve remembered
-settings. ASIC configuration has no readback. Test pulses continue after
-disconnect; set `testpulse_mask=0` to disable the FPGA generator. ASIC power
-is hardwired; software power and RBCP acquisition start/stop are unsupported.
-
-To set all 64 channels to a threshold of 0.02 V without injection, use one
-group operation per ASIC:
-
-```bash
-clavis boards set-global stag-001 testpulse_mask=0
-for chip in 0 1 2 3; do
-  clavis boards set-group stag-001 "$chip" threshold=0.02 testpulse=false
-done
-```
-
-When finished, close the control connection:
-
-```bash
-clavis boards disconnect stag-001
-```
-
-Stopping FPGA pulses, disabling a channel's injection path, and disconnecting
-are separate operations. Disconnect does not disable the configured hardware.
-Daemon registrations and remembered settings need restoring after a daemon
-restart. Recreate the board, connect, and initialize again after restarting.
-
-## Configure channels using JSON files
-
-### Channel-only files: update an existing board
-
-For a reusable selection of channel edits, save this as `Test.json` in the
-`clavis-slowcontrol` directory:
-
-```json
-{
-  "1":  {"testpulse": true, "analog_output": true},
-  "2":  {"testpulse": true},
-  "17": {"testpulse": true, "analog_output": true}
-}
-```
-
-Keys are channel IDs **1..64**. Each value contains only the parameters to
-change. For example, add `"threshold": 0.02` to a channel's object to change its
-threshold. JSON uses lowercase `true` and `false`.
-
-First create, connect, and initialize `stag-001` using the commands above. Then,
-with the virtual environment activated and `CLAVIS_UDS` set, run this adapter
-from the directory containing `Test.json`. It translates each entry into a
-shared Clavis CLI command:
-
-```bash
-python - <<'PY'
-import json
-import subprocess
-
-with open("Test.json", encoding="utf-8") as source:
-    channels = json.load(source)
-
-for channel, parameters in channels.items():
-    options = [
-        f"{name}={value if isinstance(value, str) else json.dumps(value)}"
-        for name, value in parameters.items()
-    ]
-    if options:
-        subprocess.run(
-            ["clavis", "boards", "set-channel", "stag-001", channel, *options],
-            check=True,
-        )
-PY
-```
-
-This preserves parameters omitted from each edit and leaves other ASICs
-untouched. It does not initialize all chips or automatically enable FPGA pulse
-generators. For this example, channels 1 and 2 are on the first ASIC and channel
-17 is on the second, so enable their generators with mask `3`:
-
-```bash
-clavis boards set-global stag-001 testpulse_mask=3
-clavis boards status stag-001
-```
-
-For measurements without injection, use `"testpulse": false` in the relevant
-channel entries and `testpulse_mask=0` to disable the FPGA generators. The
-adapter stops at the first failed command; earlier successful edits remain
-applied. Channel-only files cannot be passed directly to `clavis config load`.
-
-### Full system files: create, connect, and initialize from JSON
-
-Clavis's built-in JSON loader accepts a system configuration. Save the following
-as `System.json`, replacing the example board IP as needed:
-
-```json
-{
-  "boards": [
-    {
-      "config": {
-        "board_id": "stag-001",
-        "board_type": "stag",
-        "name": "STAG",
-        "host": "192.168.10.16"
-      },
-      "parameters": {
-        "global": {"testpulse_mask": 0},
-        "groups": {
-          "0": {"threshold": 1.8},
-          "1": {"threshold": 1.8},
-          "2": {"threshold": 1.8},
-          "3": {"threshold": 1.8}
-        },
-        "channels": {
-          "1":  {"testpulse": true, "analog_output": true},
-          "2":  {"testpulse": true},
-          "17": {"testpulse": true, "analog_output": true}
-        }
-      }
-    }
-  ]
-}
-```
-
-With the daemon running and the CLI socket configured, apply it directly:
-
-```bash
-clavis config load System.json
-clavis boards set-global stag-001 testpulse_mask=3
-clavis boards status stag-001
-```
-
-`config load` replaces the daemon's registered board list with the contents of
-the file, creates fresh board instances, and connects them. It then applies
-global settings, group settings, and channel settings in that order. Include
-every board you want to keep registered. You do not need separate `create` or
-`connect` commands for this workflow.
-
-In this example, each threshold-only group edit transmits a complete ASIC image
-using defaults from the fresh instance, so all four chips are initialized before
-the selected channel edits. The FPGA generators remain off during loading and
-are enabled explicitly afterward. Groups omitted from the file are not
-automatically programmed; keep all four group entries when you need every chip
-initialized. Loading a configuration is not atomic: a hardware failure can leave
-earlier operations applied.
-
-## Terminal output
-
-Parameter setters print only the submitted changes for the selected target.
-Recorded channels that match all parameter defaults are summarized as ranges:
+`asagi-defaults.txt` に、検出器ごとの初期値を書きます。`register` はその `[検出器]` を全チャネルへ書きます。
 
 ```text
-Board stag-001 / channel 1: testpulse=true, analog_output=true
-Channels 2-64: default settings applied (remembered).
+[CDC]
+csa-r=2
+csa-c=2
+pzc-r=4
+pzc-c=8
+shp-r=2
+shp-c=8
+thr=-0.015
+aout=0
 ```
 
-Setting a complete group configuration to defaults prints a short default
-confirmation. Default-channel summaries include only channels with a recorded
-successful configuration; they do not imply configuration readback. Stale
-hardware status and programming errors remain visible. These confirmations
-report the requested writes, even if a value was already set previously.
+抵抗の段は 1..8、容量の段は 1..16 です。`thr` は -1.8..1.8 V です。`aout` が `0` のときは全チャネルオフ、`1`..`16` はそのチャネルだけオンです。
 
-`boards status` shows nondefault channel parameters and groups default channels.
-Use the global `--full` option before `boards` for complete parameter details:
+あとから8個の数で同じ項目を書くコマンドは `init` です。順は CSA の抵抗と容量、PZC の抵抗と容量、SHP の抵抗と容量、閾値、アナログ出力のチャネルです。
 
 ```bash
-clavis boards status stag-001
-clavis --full boards status stag-001
-clavis --full boards set-channel stag-001 1 testpulse=true
+script/set.sh init CDC 2 2 4 4 2 8 -0.015 1
 ```
 
-## Package and development
+### set
 
-The package supplies the `stag` board plugin through the `clavis.boards` entry
-point, matching SAMIDARE's integration. It provides no standalone executable or
-`python -m clavis_stag` command. Channel and group updates preserve remembered
-settings and touch only the affected ASIC; initialize all four as above when
-you need a complete known starting configuration. FPGA pulse enables change
-only when explicitly written with `set-global` or `set-group`.
-
-After updating the source, reinstall the editable package to remove any old
-standalone executable, then restart `clavisd` and refresh your shell's command
-cache (`rehash` in zsh). For offline payload inspection, Python callers can use
-`prepare_updates` from `clavis_stag.controls`.
-
-From the `clavis-slowcontrol` directory with the environment activated, run the
-automated tests without a board:
+接続済みのボードへ、台帳の順に送ります。失敗したボードで止まります。短い名前は `csa-r`、`csa-c`、`pzc-r`、`pzc-c`、`shp-r`、`shp-c`、`thr` です。閾値は -1.8 V から 0.0035 V 刻みの最も近い値に直してから送ります。`-0.014` は `-0.015` になります。
 
 ```bash
-python -m pytest clavis-stag/tests -q
+script/set.sh set all thr=-0.015
+script/set.sh set E15TC thr=-0.015
+script/set.sh set CDC:1 thr=-0.015 csa-r=2
+script/set.sh set 200 csa-r=2
+script/set.sh set E15TC-1-1 thr=-0.015
+script/set.sh set E15TC-1-1 3 thr=-0.015
 ```
 
-See [configuration](docs/configuration.md) and [hardware](docs/hardware.md) for
-parameter units, SPI behavior, firmware references, and recovery after a failure.
+打ったコマンドは `script/set.log` に残ります。デーモンが覚えた値が変わったときだけ、`log/thr.log` のようにパラメータごとのファイルへ追記します。
+
+### aout
+
+アナログ出力は、検出器ごとに1台の1チャネルだけがオンになります。同じ検出器で新しくオンにすると、その検出器でオンだった ASAGI はオフになります。
+
+```bash
+script/aout.sh E15TC-1-1 3
+script/aout.sh off
+```
+
+### testpulse
+
+1. `register` が、全チャネルへその検出器の初期値を書く。
+2. `tp_en=on` で、受け付けるチャネルを選ぶ。そのチャネルは CSA 8/2、PZC 8/8、SHP 8/8、threshold -0.099 V になり、それまでの値は覚えておく。
+3. 見たいチャネルを `script/aout.sh` でオンにする。
+4. `tp_gen=on` で発生させる。既定は周期 1 ms、10000 回です。`set` は発生を始めたら戻るので、同じ端末から `tp_gen=off` で止められます。Ctrl+C で止めるときは `script/set.sh pulse` を使う。
+5. `tp_en=off` で、オンにする前の RC と threshold に戻る。
+
+```bash
+script/set.sh register CDC
+script/set.sh set all tp_en=on
+script/aout.sh CDC-1-0 3
+script/set.sh set CDC-1-0 testpulse_period_ms=100 testpulse_count=10
+script/set.sh set CDC:1 tp_gen=on
+script/set.sh pulse CDC:1
+script/set.sh set CDC:1 tp_gen=off
+script/set.sh set all tp_en=off
+```
+
+`tp_gen=on` は、セレクタに入った DTL へ出ます。同じ HUL の別の検出器には出ません。発生中、その検出器は `tp_gen=off` 以外を受け付けません。
