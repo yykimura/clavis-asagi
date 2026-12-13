@@ -207,6 +207,8 @@ def parse_initial(items: list[str]) -> InitialValues:
 
 
 def apply_initial(client: ClavisClient, board_id: str, values: InitialValues, group_id: str = "0") -> None:
+    if not values.aout_channel:
+        _disable_analog_channels(client, board_id)
     client.set_group(board_id, group_id, {
         "csa_res": values.csa_res,
         "csa_cap": values.csa_cap,
@@ -218,6 +220,20 @@ def apply_initial(client: ClavisClient, board_id: str, values: InitialValues, gr
     })
     if values.aout_channel:
         client.set_channel(board_id, str(values.aout_channel), {"analog_output": True})
+
+
+def _disable_analog_channels(client: ClavisClient, board_id: str) -> list[str]:
+    """Turn off every analog channel that the daemon still remembers as on."""
+    status = client.request("GET", f"/api/boards/{board_id}/status")
+    channels = status.get("channel_options") or {}
+    enabled = [
+        channel_id
+        for channel_id, channel_options in channels.items()
+        if isinstance(channel_options, dict) and channel_options.get("analog_output") is True
+    ]
+    for channel_id in enabled:
+        client.set_channel(board_id, channel_id, {"analog_output": False})
+    return enabled
 
 
 def parse_assignments(items: list[str]) -> dict[str, Any]:
@@ -715,27 +731,18 @@ def _print_set(board_id: str, label: str, options: dict[str, Any]) -> None:
 
 def _turn_analog_off(client: ClavisClient, board_id: str) -> bool:
     """Turn off the analog channel through the channel parameter."""
-    status: dict = {}
+    enabled: list[str] = []
 
-    def read() -> None:
-        nonlocal status
-        status = client.request("GET", f"/api/boards/{board_id}/status")
+    def action() -> None:
+        nonlocal enabled
+        enabled = _disable_analog_channels(client, board_id)
 
-    if not _call(read):
+    if not _call(action):
         return False
-    channels = status.get("channel_options") or {}
-    enabled = [
-        channel_id
-        for channel_id, channel_options in channels.items()
-        if isinstance(channel_options, dict) and channel_options.get("analog_output") is True
-    ]
     if not enabled:
         print(f"Analog output is already off on {board_id}")
         return True
     for channel_id in enabled:
-        action = lambda channel_id=channel_id: client.set_channel(board_id, channel_id, {"analog_output": False})
-        if not _call(action):
-            return False
         _print_set(board_id, f"channel {channel_id}", {"analog_output": False})
     return True
 

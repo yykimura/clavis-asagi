@@ -14,6 +14,7 @@ from clavis_asagi.cli import (
     parse_board_list,
     parse_defaults,
     parse_initial,
+    apply_initial,
     register_main,
     replace_main,
     _boards_for_register,
@@ -214,6 +215,22 @@ def test_group_commands_reject_a_missing_value_list() -> None:
     assert main(["199", "0", "threshold=-0.015"]) == 2
 
 
+class _AnalogClient:
+    def __init__(self, channels: dict) -> None:
+        self.calls: list[tuple] = []
+        self._channels = channels
+
+    def request(self, method: str, path: str) -> dict:
+        self.calls.append(("request", method, path))
+        return {"channel_options": self._channels}
+
+    def set_group(self, board_id: str, group_id: str, options: dict) -> None:
+        self.calls.append(("group", board_id, group_id, options))
+
+    def set_channel(self, board_id: str, channel: str, options: dict) -> None:
+        self.calls.append(("channel", board_id, channel, options))
+
+
 def test_initial_values_use_channel_1_for_analog_output() -> None:
     values = parse_initial(["2", "2", "4", "4", "2", "8", "-0.015", "1"])
     assert values.csa_res == 2 and values.pzc_cap == 4 and values.shp_cap == 8
@@ -232,6 +249,14 @@ def test_initial_values_use_channel_1_for_analog_output() -> None:
     )
     assert edited["E15-TC"].csa_res == 3
     assert edited["E15-TC"].threshold == -0.05 and edited["E15-TC"].aout_channel == 3
+    client = _AnalogClient({"3": {"analog_output": True}, "1": {"analog_output": False}})
+    apply_initial(client, "SDC-1", parse_initial(["2", "2", "4", "4", "2", "8", "-0.015", "0"]), "1")
+    assert ("channel", "SDC-1", "3", {"analog_output": False}) in client.calls
+    assert client.calls[-1][0] == "group"
+    on_client = _AnalogClient({})
+    apply_initial(on_client, "SDC-1", parse_initial(["2", "2", "4", "4", "2", "8", "-0.015", "4"]), "0")
+    assert ("channel", "SDC-1", "4", {"analog_output": True}) in on_client.calls
+    assert not any(call[0] == "request" for call in on_client.calls)
     missing = parse_board_fields(["200", "0", "ZZZ", "1", "0"])
     with pytest.raises(ValueError, match="no default parameters for ZZZ"):
         defaults_for([missing], edited)

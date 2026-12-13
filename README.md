@@ -133,7 +133,7 @@ Resistance steps are 1..8. Capacitance steps are 1..16. `thr` is -1.8..1.8 V. A 
 
 ### init
 
-`init` writes each registered board back to its detector section in `asagi-defaults.txt`. Change individual numbers with `set`.
+`init` writes each registered board back to its detector section in `asagi-defaults.txt`. `aout=0` turns analog output off. `aout` of 1..16 turns that channel on. Change individual numbers with `set`.
 
 ```bash
 script/set.sh init CDC
